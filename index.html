@@ -49,9 +49,9 @@ header.top p{margin:0;color:var(--ink2);max-width:62ch}
 </div>
 <section class="card" aria-labelledby="hero-h">
   <div class="hero">
-    <div class="big" id="hero-n" aria-hidden="true">–</div>
+    <div class="big" id="hero-n">–</div>
     <div class="txt">
-      <h2 id="hero-h" style="font-size:16px;font-weight:600;margin:0">of Watertown trips both start and end in town</h2>
+      <h2 id="hero-h" style="font-size:16px;font-weight:600;margin:0">trips start or end at a Watertown station</h2>
       <span id="hero-t"></span>
       <small id="hero-s"></small>
     </div>
@@ -65,7 +65,8 @@ header.top p{margin:0;color:var(--ink2);max-width:62ch}
 #c-map{position:relative;z-index:0;height:min(72vh,580px);min-height:380px;border-radius:8px;overflow:hidden;background:var(--bg);min-width:0}
 .leaflet-tooltip.lbl{background:transparent;border:0;box-shadow:none;color:var(--ink);font:12px/1.2 system-ui,-apple-system,"Segoe UI",sans-serif;padding:0;text-shadow:0 0 3px var(--surface),0 0 3px var(--surface),0 0 3px var(--surface)}
 .leaflet-tooltip.lbl::before{display:none}
-@media (prefers-color-scheme:dark){.leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.92) contrast(.9)}}
+.osm-simple .leaflet-tile-pane{filter:grayscale(1) contrast(.8) brightness(1.1)}
+@media (prefers-color-scheme:dark){.osm-simple .leaflet-tile-pane{filter:grayscale(1) invert(1) contrast(.85) brightness(.85)}}
 .legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin:10px 0 0;font-size:12.5px;color:var(--ink2)}
 .legend span{display:inline-flex;align-items:center;gap:6px}
 .legend i{display:inline-block}
@@ -204,19 +205,21 @@ table.t tr.off td:first-child{font-style:italic}
 <section class="card about" aria-labelledby="ab-h">
   <h2 id="ab-h">About this data</h2>
   <h3>What counts as a Watertown trip</h3>
-  <p>A trip counts if it starts or ends at a Watertown station. Eleven are in service today and in the Bluebikes station list (updated Nov 13, 2026): Arsenal Yards, Arsenal on the Charles, Coolidge Sq., 99 Coolidge Ave, Galen St at Watertown St, Nichols Ave at the Watertown-Cambridge Greenway, 160 Arsenal St, Watertown City Hall, Watertown Sq, Watertown High School, and Watertown St at 5th Ave (listed there by name only, with no location). Two earlier stations are no longer listed, so I placed them by name and position: N. Beacon St at N. Beacon Ct (Aug to Dec 2020) and the Charles River Greenway station at California St and Fifth Ave (Aug 2021 to Aug 2022). Trip files since April 2023 mark Watertown stations with IDs starting with W; older files use numeric IDs, which I matched by station position. The headline percentage is trips that both start and end at those stations, divided by all trips that touch one.</p>
+  <p>A trip counts if it starts or ends at a Watertown station. Eleven of these stations are in service today.</p>
   <h3>Caveats</h3>
   <ul>
     <li>Trip files cover Jul 2020, when the first Watertown trips were recorded, to Nov 2026.</li>
-    <li>Files before April 2023 do not record bike type, so the e-bike share only counts trips from April 2023 on.</li>
+    <li>Files before April 2023 do not record bike type, so the e-bike share counts only trips from April 2023 on.</li>
     <li>A few trips have no end station (a bike left outside a dock). They count toward Watertown totals but sit under “Other” in the destinations.</li>
-    <li>Municipality of the far end is matched by station position against the Nov 2026 station list. Stations that have since moved or closed fall under “Other”.</li>
+    <li>The municipality of the far end is matched by station position against the Nov 2026 station list. Stations that have since moved or closed fall under “Other”.</li>
+    <li>A trip between two Watertown stations is counted once in the totals but appears at both stations in the station table, so station shares add to more than 100%.</li>
+    <li>The median trip length is exact for all months together and for a single month. For a year or other range it is approximate, to within about half a minute. Trips of six hours or more are left out of medians.</li>
   </ul>
   <h3>Sources</h3>
   <ul>
     <li><a href="https://s3.amazonaws.com/hubway-data/index.html" rel="noopener">Bluebikes system data: monthly trip files</a></li>
     <li>Bluebikes station list, November 2026 (municipality and docks today)</li>
-    <li>Map tiles &copy; <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a> contributors</li>
+    <li>Map data &copy; <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a> contributors</li>
   </ul>
 </section>
 </div>
@@ -290,7 +293,7 @@ function init(D){
   const stFirst={};
   WT.forEach(id=>{const sm=D.station_months[id]||{};stFirst[id]=Object.keys(sm).sort().find(m=>sm[m][0]+sm[m][1]>0)||null});
   let dir='all';
-  let PM,Tp,stTot,pairList,maxPair,maxT,rank,hrs,wdS,weS,destRows;
+  let PM,Tp,stTot,extN,pairList,maxPair,maxT,rank,hrs,wdS,weS,destRows;
   const mv=id=>dir==='start'?stTot[id].s:dir==='end'?stTot[id].e:stTot[id].t;
   function compute(){
     PM=per.t==='all'?D.months.slice():per.t==='year'?yearMonths(per.k):[per.k];
@@ -302,6 +305,8 @@ function init(D){
     stTot={};
     WT.forEach(id=>{let s_=0,e_=0;const sm=D.station_months[id]||{};PM.forEach(m=>{const v=sm[m];if(v){s_+=v[0];e_+=v[1]}});stTot[id]={s:s_,e:e_,t:s_+e_,first:stFirst[id]}});
     const pairs={};
+    extN={};
+    Object.entries(D.ext_routes||{}).forEach(([x,ws])=>{let a=0,b=0;Object.entries(ws).forEach(([w,mm])=>{let na=0,nb=0;PM.forEach(m=>{const v=mm[m];if(v){na+=v[0];nb+=v[1]}});a+=na;b+=nb;const n=dir==='start'?nb:dir==='end'?na:na+nb;if(n){const k=x<w?x+'|'+w:w+'|'+x;pairs[k]=(pairs[k]||0)+n}});if(a||b)extN[x]={a,b}});
     D.flows.forEach(f=>{if(!D.stations[f.s]||!D.stations[f.e]||f.s===f.e)return;if(dir==='start'&&!D.stations[f.s].wt)return;if(dir==='end'&&!D.stations[f.e].wt)return;let n=0;PM.forEach(m=>{n+=f.m[m]||0});if(!n)return;const k=f.s<f.e?f.s+'|'+f.e:f.e+'|'+f.s;pairs[k]=(pairs[k]||0)+n});
     pairList=Object.entries(pairs).map(([k,n])=>{const[a,b]=k.split('|');return{a,b,n}});
     maxPair=Math.max(1,...pairList.map(p=>p.n));
@@ -316,11 +321,11 @@ function init(D){
   }
   function renderTop(){
     $('#cover').textContent='Trips that start or end at a Watertown station, '+(per.t==='all'?mlabel(first)+' to '+mlabel(last):perName())+'.';
-    $('#hero-n').textContent=pct(Tp.both,Tp.trips);
-    $('#hero-t').textContent='The other '+pct(Tp.trips-Tp.both,Tp.trips)+' connect Watertown with Boston, Cambridge, Newton and beyond.';
-    $('#hero-s').textContent=pct(Tp.both,Tp.starts)+' of trips that start in Watertown end there; '+pct(Tp.both,Tp.ends)+' of trips that end there started there. Out of '+fmt(Tp.trips)+' trips'+(per.t==='all'?'':' in '+perName())+'.';
+    $('#hero-n').textContent=fmt(Tp.trips);
+    $('#hero-t').textContent=fmt(Tp.starts)+' start in Watertown and '+fmt(Tp.ends)+' end there. A trip between two Watertown stations counts in both.';
+    $('#hero-s').textContent=per.t==='all'?mlabel(first)+' to '+mlabel(last)+'.':'In '+perName()+'.';
     const chg=(a,b)=>{const c=100*(a/b-1);return(c>=0?'+':'')+c.toFixed(1)+'%'};
-    const tiles=[['Trips, '+perName(),fmt(Tp.trips),fmt(Tp.starts)+' starts, '+fmt(Tp.ends)+' ends']];
+    const tiles=[['Start and end in Watertown',pct(Tp.both,Tp.trips),fmt(Tp.both)+' trips; '+pct(Tp.both,Tp.starts)+' of starts end in town']];
     if(per.t==='all'){
       const Y0=yrs[yrs.length-1],Y1=yrs[yrs.length-2],Y2=yrs[yrs.length-3];
       const ymset=y=>new Set(D.months.filter(m=>m.startsWith(y)).map(m=>m.slice(5)));
@@ -346,14 +351,31 @@ function init(D){
   const inBox=s=>s.lat>=box.la0&&s.lat<=box.la1&&s.lng>=box.lo0&&s.lng<=box.lo1;
   function stRows(id){const o=stTot[id],r=[];if(dir!=='end')r.push({value:fmt(o.s),label:' trips started here'});if(dir!=='start')r.push({value:fmt(o.e),label:' trips ended here'});return r}
 
-  let LMAP=null,LG=null;
+  let LMAP=null,LG=null,TL=null;
+  /* Base map. By default: OpenStreetMap tiles, turned grey so the map looks simple.
+     For CARTO's cleaner Positron / Dark Matter maps, get a free key at https://carto.com/basemaps/apikey/
+     (no account needed) and paste it between the quotes below. */
+  const CARTO_KEY='';
+  function setTiles(){
+    if(!LMAP)return;
+    const dark=matchMedia('(prefers-color-scheme: dark)').matches;
+    if(TL)LMAP.removeLayer(TL);
+    const osm='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+    if(CARTO_KEY){
+      TL=L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/'+(dark?'dark_all':'light_all')+'/{z}/{x}/{y}.png?key='+encodeURIComponent(CARTO_KEY),{subdomains:'abcd',maxZoom:20,attribution:osm+' &copy; <a href="https://carto.com/attributions">CARTO</a>'});
+    }else{
+      TL=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:osm});
+    }
+    LMAP.getContainer().classList.toggle('osm-simple',!CARTO_KEY);
+    TL.addTo(LMAP);TL.bringToBack();
+  }
   const cssv=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
   function renderMap(){
     const cont=$('#c-map');
     if(typeof L==='undefined'){cont.textContent='The map library did not load. Check that the leaflet folder was uploaded next to index.html, or that this page can reach unpkg.com.';cont.style.padding='16px';return}
     if(!LMAP){
       LMAP=L.map(cont,{zoomControl:true,attributionControl:true});
-      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(LMAP);
+      setTiles();
       LG=L.layerGroup().addTo(LMAP);
       LMAP.fitBounds([[Math.min(...wtLat)-.012,Math.min(...wtLng)-.02],[Math.max(...wtLat)+.012,Math.max(...wtLng)+.02]]);
       LMAP.on('click',()=>{if(sel){sel=null;renderMap();renderPanel()}});
@@ -369,15 +391,16 @@ function init(D){
     });
     Object.entries(D.stations).forEach(([id,s])=>{
       if(s.wt)return;
-      const em0=(D.ext_months||{})[id]||{};let any_=0;PM.forEach(m=>{const v=em0[m];if(v)any_+=(dir==='start'?v[1]:dir==='end'?v[0]:v[0]+v[1])});
+      const e0=extN[id];if(!e0)return;const any_=dir==='start'?e0.b:dir==='end'?e0.a:e0.a+e0.b;
       if(!any_)return;
-      const rows=()=>{let a_=0,b_=0;PM.forEach(m=>{const v=em0[m];if(v){a_+=v[0];b_+=v[1]}});
+      const rows=()=>{const a_=e0.a,b_=e0.b;
         const r=[];if(s.muni)r.push({value:s.muni,label:''});if(s.docks)r.push({value:String(s.docks),label:' docks'});
         if(dir!=='start')r.push({color:'var(--s1)',value:fmt(a_),label:' trips from here to Watertown'});if(dir!=='end')r.push({color:'var(--s1)',value:fmt(b_),label:' trips from Watertown to here'});return r};
-      const mk=L.circleMarker([s.lat,s.lng],{radius:5,color:cInk2,weight:1.5,fillColor:cBg,fillOpacity:1,opacity:sel?.5:.9}).addTo(LG);
+      if(sel===id)L.circleMarker([s.lat,s.lng],{radius:10,color:cInk,weight:1.5,fill:false,interactive:false}).addTo(LG);
+      const mk=L.circleMarker([s.lat,s.lng],{radius:5,color:sel===id?cInk:cInk2,weight:1.5,fillColor:cBg,fillOpacity:1,opacity:(!sel||sel===id)?.95:.5}).addTo(LG);
       mk.on('mousemove',e=>showTip(e.originalEvent.clientX,e.originalEvent.clientY,s.name,rows()));
       mk.on('mouseout',hideTip);
-      mk.on('click',e=>{L.DomEvent.stopPropagation(e);showTip(e.originalEvent.clientX,e.originalEvent.clientY,s.name,rows())});
+      mk.on('click',e=>{L.DomEvent.stopPropagation(e);sel=sel===id?null:id;hideTip();renderMap();renderPanel()});
     });
     WT.forEach(id=>{
       if(!mv(id))return;
@@ -390,10 +413,18 @@ function init(D){
       if(rank.indexOf(id)<4||sel===id)mk.bindTooltip(s.name.length>22?s.name.slice(0,21)+'…':s.name,{permanent:true,direction:'right',offset:[r+2,0],className:'lbl',interactive:false});
     });
   }
-  matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(LMAP)renderMap()});
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(LMAP){setTiles();renderMap()}});
   function renderPanel(){
     const p=$('#mapPanel');
     if(!sel){p.replaceChildren(el('h3',{},'All Watertown stations'),el('div',{},(dir==='start'?fmt(Tp.starts)+' trips start':dir==='end'?fmt(Tp.ends)+' trips end':fmt(Tp.trips)+' trips')+(dir==='all'?' ':' in Watertown ')+(per.t==='all'?'across '+WT.length+' stations':'in '+perName())+'. Select a station to see its routes.'));return}
+    if(!D.stations[sel].wt){
+      const xs=D.stations[sel],e0=extN[sel]||{a:0,b:0};
+      const part={};pairList.forEach(q=>{if(q.a===sel)part[q.b]=q.n;else if(q.b===sel)part[q.a]=q.n});
+      const top=Object.entries(part).sort((a,b)=>b[1]-a[1]).slice(0,5);
+      const rows=[];if(xs.muni)rows.push(el('dt',{},'Municipality'),el('dd',{},xs.muni));if(xs.docks)rows.push(el('dt',{},'Docks'),el('dd',{},String(xs.docks)));
+      rows.push(el('dt',{},'To Watertown'),el('dd',{},fmt(e0.a)),el('dt',{},'From Watertown'),el('dd',{},fmt(e0.b)));
+      p.replaceChildren(el('h3',{},xs.name),el('dl',{},rows),el('div',{style:'margin-top:10px;color:var(--ink2)'},'Busiest Watertown stations, both directions'),el('ol',{},top.map(([id,n])=>el('li',{},D.stations[id].name+' ('+fmt(n)+')'))));
+      return}
     const o=stTot[sel],s=D.stations[sel];
     const part={};pairList.forEach(q=>{if(q.a===sel)part[q.b]=q.n;else if(q.b===sel)part[q.a]=q.n});
     const top=Object.entries(part).sort((a,b)=>b[1]-a[1]).slice(0,5);
@@ -529,7 +560,7 @@ function init(D){
   $('#exW').addEventListener('click',e=>{exW=!exW;e.currentTarget.setAttribute('aria-pressed',String(exW));renderTopLists()});
   function renderTopLists(){
     const dest={},start={};
-    Object.entries(D.ext_months||{}).forEach(([id,mm])=>{let a=0,b=0;PM.forEach(m=>{const v=mm[m];if(v){a+=v[0];b+=v[1]}});if(b)dest[id]=(dest[id]||0)+b;if(a)start[id]=(start[id]||0)+a});
+    Object.entries(extN).forEach(([id,v])=>{if(v.b)dest[id]=(dest[id]||0)+v.b;if(v.a)start[id]=(start[id]||0)+v.a});
     if(!exW)D.flows.forEach(f=>{if(!(D.stations[f.s]&&D.stations[f.s].wt&&D.stations[f.e]&&D.stations[f.e].wt))return;let n=0;PM.forEach(m=>{n+=f.m[m]||0});if(!n)return;dest[f.e]=(dest[f.e]||0)+n;start[f.s]=(start[f.s]||0)+n});
     const draw=(box,counts,base,verb)=>{
       const top=Object.entries(counts).filter(([id])=>D.stations[id]).sort((a,b)=>b[1]-a[1]).slice(0,10);
@@ -637,7 +668,7 @@ function init(D){
     dir=b.dataset.dir;hideTip();compute();
     document.querySelectorAll('.tog2 button').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.dir===dir)));
     $('#mapSub').textContent=dirText[dir];renderMap();renderPanel()}));
-  setPeriod({t:'all',k:''});
+  setPeriod({t:'year',k:yrs[yrs.length-1]});
   let raf=0,lw=document.body.clientWidth;
   new ResizeObserver(()=>{if(document.body.clientWidth===lw)return;lw=document.body.clientWidth;cancelAnimationFrame(raf);raf=requestAnimationFrame(renderAll)}).observe(document.body);
 }

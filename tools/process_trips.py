@@ -59,7 +59,7 @@ stn = {}          # id -> [sumlat, sumlng, n, name, last month]
 months = collections.defaultdict(lambda: dict(total=0, start=0, end=0, both=0))
 byst = collections.defaultdict(lambda: collections.defaultdict(lambda: [0, 0]))
 dates = {}        # WT id -> [first date, last date]
-byx = collections.defaultdict(lambda: collections.defaultdict(lambda: [0, 0]))   # other id -> month -> [to Watertown, from Watertown]
+byx = collections.defaultdict(lambda: collections.defaultdict(lambda: collections.defaultdict(lambda: [0, 0])))   # other id -> Watertown id -> month -> [to Watertown, from Watertown]
 hours = {'wd': [0]*24, 'we': [0]*24}
 dow = [0]*7
 mix = collections.Counter()
@@ -93,8 +93,8 @@ for f in sorted(glob.glob(src + '/2*.csv')):
         d['total'] += 1; d['start'] += ws; d['end'] += we; d['both'] += (ws and we)
         if ws: byst[s][m][0] += 1
         if we: byst[e][m][1] += 1
-        if ws and not we and e: byx[e][m][1] += 1
-        if we and not ws and s: byx[s][m][0] += 1
+        if ws and not we and e: byx[e][s][m][1] += 1
+        if we and not ws and s: byx[s][e][m][0] += 1
         hours['we' if t.weekday() >= 5 else 'wd'][t.hour] += 1
         dow[t.weekday()] += 1
         mix[(user, bike)] += 1
@@ -158,19 +158,18 @@ for (s0, e0), per in flows_m.items():
         else: lab = stations[s1]['muni'] if s1 in stations else 'No start station'
         other_m[lab][m0] += n0
 
-ext = collections.defaultdict(lambda: collections.defaultdict(lambda: [0, 0]))
+ext = collections.defaultdict(lambda: collections.defaultdict(lambda: collections.defaultdict(lambda: [0, 0])))
 for i0, per0 in byx.items():
     k0 = kf(i0)
     if k0 in stations and not stations[k0]['wt']:
-        for m0, (a0, b0) in per0.items():
-            ext[k0][m0][0] += a0; ext[k0][m0][1] += b0
+        for w0, mm0 in per0.items():
+            for m0, (a0, b0) in mm0.items():
+                ext[k0][w0][m0][0] += a0; ext[k0][w0][m0][1] += b0
 
 ms = sorted(months)
 tot = sum(months[m]['total'] for m in ms)
 both = sum(months[m]['both'] for m in ms)
-keep = [k for k, n in fl.most_common(250)]
-seen = set(keep)
-keep += [k for k, n in fl.items() if WT(k[0]) and WT(k[1]) and k not in seen]
+keep = [k for k in fl if WT(k[0]) and WT(k[1])]   # routes between two Watertown stations; routes to other stations are in ext_routes
 top = [dict(s=s, e=e, m=dict(sorted(fl_m[(s, e)].items()))) for (s, e) in keep]
 
 data = dict(
@@ -180,7 +179,7 @@ data = dict(
                 both=both, pct_both=round(100*both/tot, 1), median_min=round(statistics.median(durs), 1)),
     stations=stations,
     station_months={i: dict(v) for i, v in byst.items() if WT(i)},
-    ext_months={k: dict(v) for k, v in ext.items()},
+    ext_routes={k: {w: dict(mm) for w, mm in v.items()} for k, v in ext.items()},
     hours_m={m: hours_m[m] for m in ms}, dow_m={m: dow_m[m] for m in ms},
     mix_m={m: [[u, b, n] for (u, b), n in mix_m[m].most_common()] for m in ms},
     dur_m={m: hist_m[m] for m in ms},

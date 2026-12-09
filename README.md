@@ -25,7 +25,7 @@ The site is plain HTML, CSS and JavaScript with no build step. Because the page 
 python3 -m http.server 8000
 ```
 
-Then visit <http://localhost:8000>. The map background loads from OpenStreetMap, so an internet connection is needed for that part.
+Then visit <http://localhost:8000>. The map background loads from a tile server, so an internet connection is needed for that part.
 
 Any static host works, including GitHub Pages, Cloudflare Pages and Netlify. Serve `index.html`, `data.json` and the `leaflet/` folder together.
 
@@ -60,7 +60,7 @@ Any static host works, including GitHub Pages, Cloudflare Pages and Netlify. Ser
 ## Credits
 
 - Trip data: [Bluebikes system data](https://www.bluebikes.com/system-data), published by Bluebikes. Check their terms before reusing the data elsewhere.
-- Map tiles and data: &copy; [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors. OpenStreetMap's free tile server is meant for light use; for a busy site, use a tile provider and change the tile URL in `index.html`.
+- Map data: &copy; [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors. By default the base map is OpenStreetMap's standard tiles turned grey, which is fine for a small site; its free tile server is meant for light use. For a cleaner look, get a free [CARTO basemaps key](https://carto.com/basemaps/apikey/) (no account needed) and paste it into `CARTO_KEY` in `index.html`; the page then uses CARTO's Positron and Dark Matter maps with the required CARTO attribution. To use another provider, change the tile URL in the `setTiles` function.
 - Map library: [Leaflet](https://leafletjs.com) 1.9.4, BSD 2-Clause license (see `leaflet/LICENSE.txt`).
 
 This is an independent project and is not affiliated with or endorsed by Bluebikes or its operators.
