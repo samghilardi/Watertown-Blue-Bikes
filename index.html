@@ -232,6 +232,7 @@ table.t tr.off td:first-child{font-style:italic}
 
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
+<script>if(!window.L){document.write('<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"><\/script>')}</script>
 <script>
 (function(){
 'use strict';
@@ -349,6 +350,7 @@ function init(D){
   const cssv=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
   function renderMap(){
     const cont=$('#c-map');
+    if(typeof L==='undefined'){cont.textContent='The map library did not load. Check that the leaflet folder was uploaded next to index.html, or that this page can reach unpkg.com.';cont.style.padding='16px';return}
     if(!LMAP){
       LMAP=L.map(cont,{zoomControl:true,attributionControl:true});
       L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(LMAP);
