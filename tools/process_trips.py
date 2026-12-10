@@ -56,6 +56,11 @@ def canon(i, la, lo):
     return i
 
 stn = {}          # id -> [sumlat, sumlng, n, name, last month]
+# every trip in the files (not only Watertown ones), counted by station and month
+sys_tot = collections.Counter()
+sys_start = collections.defaultdict(collections.Counter)
+sys_end = collections.defaultdict(collections.Counter)
+pos = {}          # id -> [lat, lng, latest name, month of that name]
 months = collections.defaultdict(lambda: dict(total=0, start=0, end=0, both=0))
 byst = collections.defaultdict(lambda: collections.defaultdict(lambda: [0, 0]))
 dates = {}        # WT id -> [first date, last date]
@@ -71,11 +76,23 @@ dow_m = collections.defaultdict(lambda: [0]*7)
 mix_m = collections.defaultdict(collections.Counter)
 hist_m = collections.defaultdict(lambda: [0]*91)   # trip minutes in 1-minute bins; last bin = 90 min or more
 flows_m = collections.defaultdict(collections.Counter)   # (start id, end id) -> month -> trips
+# hour of day per Watertown station, month and direction: 24 weekday bins then 24 weekend bins, by trip start time
+hst = collections.defaultdict(lambda: collections.defaultdict(lambda: {'s': [0]*48, 'e': [0]*48}))
 
 for f in sorted(glob.glob(src + '/2*.csv')):
     for (s, sn, sla, slo, e, en, ela, elo, ts, te, dmin, user, bike) in rows(f):
         s, e = canon(s, sla, slo), canon(e, ela, elo)
         ws, we = WT(s), WT(e)
+        m0 = ts[:7]
+        sys_tot[m0] += 1
+        for i0, cnt, la0, lo0, nm0 in ((s, sys_start, sla, slo, sn), (e, sys_end, ela, elo, en)):
+            if i0:
+                cnt[i0][m0] += 1
+                p0 = pos.get(i0)
+                if p0 is None:
+                    if la0 is not None and lo0 is not None: pos[i0] = [la0, lo0, nm0, m0]
+                elif m0 > p0[3]:
+                    p0[2], p0[3] = nm0, m0
         if not (ws or we):
             continue
         t = datetime.strptime(ts[:19], '%Y-%m-%d %H:%M:%S')
@@ -100,6 +117,9 @@ for f in sorted(glob.glob(src + '/2*.csv')):
         mix[(user, bike)] += 1
         flows[(s, e)] += 1
         hours_m[m]['we' if t.weekday() >= 5 else 'wd'][t.hour] += 1
+        hb = t.hour + (24 if t.weekday() >= 5 else 0)
+        if ws: hst[s][m]['s'][hb] += 1
+        if we: hst[e][m]['e'][hb] += 1
         dow_m[m][t.weekday()] += 1
         mix_m[m][(user, bike)] += 1
         flows_m[(s, e)][m] += 1
@@ -107,6 +127,11 @@ for f in sorted(glob.glob(src + '/2*.csv')):
             dmin = (datetime.strptime(te[:19], '%Y-%m-%d %H:%M:%S') - t).total_seconds() / 60
         if 0 < dmin < 360:
             durs.append(dmin); dur_m[m].append(dmin); hist_m[m][min(int(dmin), 90)] += 1
+
+# stations that never traded with Watertown still need a position, name and municipality
+for i0, (la0, lo0, nm0, m_0) in pos.items():
+    if i0 not in stn:
+        stn[i0] = [la0, lo0, 1, nm0, m_0]
 
 # merge ids that are one physical station (old numeric id and new letter id) by position
 key_of, grp = {}, collections.defaultdict(list)
@@ -167,6 +192,23 @@ for i0, per0 in byx.items():
                 ext[k0][w0][m0][0] += a0; ext[k0][w0][m0][1] += b0
 
 ms = sorted(months)
+mi = {m: i for i, m in enumerate(ms)}
+def dense(counts):
+    out = {}
+    for i0, cnt in counts.items():
+        k0 = kf(i0)
+        if k0 not in stations: continue
+        arr = out.setdefault(k0, [0]*len(ms))
+        for m0, n0 in cnt.items():
+            if m0 in mi: arr[mi[m0]] += n0
+    return out
+sys_start_d, sys_end_d = dense(sys_start), dense(sys_end)
+sys_total_d = [sys_tot.get(m, 0) for m in ms]
+end_muni = {}
+for k0, arr in sys_end_d.items():
+    lab = stations[k0].get('muni') or 'Unknown'
+    tgt = end_muni.setdefault(lab, [0]*len(ms))
+    for j0, n0 in enumerate(arr): tgt[j0] += n0
 tot = sum(months[m]['total'] for m in ms)
 both = sum(months[m]['both'] for m in ms)
 keep = [k for k in fl if WT(k[0]) and WT(k[1])]   # routes between two Watertown stations; routes to other stations are in ext_routes
@@ -179,6 +221,8 @@ data = dict(
                 both=both, pct_both=round(100*both/tot, 1), median_min=round(statistics.median(durs), 1)),
     stations=stations,
     station_months={i: dict(v) for i, v in byst.items() if WT(i)},
+    hours_st={i: {m0: v for m0, v in sorted(mm.items())} for i, mm in hst.items()},
+    sys_start=sys_start_d, sys_end=sys_end_d, sys_total=sys_total_d, end_muni=end_muni,
     ext_routes={k: {w: dict(mm) for w, mm in v.items()} for k, v in ext.items()},
     hours_m={m: hours_m[m] for m in ms}, dow_m={m: dow_m[m] for m in ms},
     mix_m={m: [[u, b, n] for (u, b), n in mix_m[m].most_common()] for m in ms},
