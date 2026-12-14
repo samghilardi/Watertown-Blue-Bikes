@@ -1,5 +1,19 @@
 # What's new
 
+## Fewer stations wrongly shown as closed
+
+A station is now drawn grey only if it is missing from the current station list and has had no trips in the last two months. Twelve stations that are still in use, including Harvard Square at Brattle St / Eliot St, no longer show as grey.
+
+## Break down trips by rider type
+
+**Trips by month** has a new "Break down by" control:
+
+- **Trip location** splits each bar into trips that stay in Watertown and trips to or from elsewhere (the original view).
+- **Rider type** splits each bar into members and casual riders.
+- **Location and rider type** shows all four groups at once.
+
+It works for a month or a year, for all of Watertown or one station, and follows the All, Starts and Ends switch. The table view now lists member counts and member share too. `data.json` is about 0.6 MB larger because it now records member counts alongside the existing ones.
+
 ## Smaller, Watertown-only data file
 
 The data file no longer carries system-wide counts for stations outside Watertown, which nothing on the page used. `data.json` is about 25% smaller. Every number on the page is unchanged.

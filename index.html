@@ -126,7 +126,8 @@ table.t tr.off td:first-child{font-style:italic}
 <section class="card" aria-labelledby="mon-h">
   <h2 id="mon-h">Trips by month</h2>
   <p class="sub" id="monSub">Monthly trips that start or end in Watertown, split by whether they stay in town.</p>
-  <div class="leg"><span><i class="sw" style="background:var(--s1)"></i>To or from elsewhere</span><span><i class="sw" style="background:var(--s2)"></i>Start and end in Watertown</span><span id="dockLeg" style="display:none"><svg width="22" height="10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" stroke="var(--s3)" stroke-width="2"/><circle cx="11" cy="5" r="3.5" fill="var(--s3)"/></svg>Active docks (right axis)</span><span id="gapLeg"><svg width="10" height="10" aria-hidden="true"><circle cx="5" cy="5" r="3.5" fill="none" stroke="var(--ink2)" stroke-width="1.5"/></svg>No file published</span></div>
+  <div class="pillrow" style="margin:0 0 10px"><span style="font-size:13px;color:var(--ink2)">Break down by</span><span class="tog2" id="splitTog" role="group" aria-label="Break down trips by"><button type="button" data-split="loc" aria-pressed="true">Trip location</button><button type="button" data-split="rider" aria-pressed="false">Rider type</button><button type="button" data-split="both" aria-pressed="false">Location and rider type</button></span></div>
+  <div class="leg"><span id="monLegSeg" style="display:contents"></span><span id="dockLeg" style="display:none"><svg width="22" height="10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" stroke="var(--s3)" stroke-width="2"/><circle cx="11" cy="5" r="3.5" fill="var(--s3)"/></svg>Active docks (right axis)</span><span id="gapLeg"><svg width="10" height="10" aria-hidden="true"><circle cx="5" cy="5" r="3.5" fill="none" stroke="var(--ink2)" stroke-width="1.5"/></svg>No file published</span></div>
   <div class="chart" id="c-monthly"></div>
   <details class="tv"><summary>Table view</summary><div class="scroll" id="t-monthly"></div></details>
 </section>
@@ -303,7 +304,7 @@ function init(D){
   let PM,Tp,stTot,extN,pairList,maxPair,maxT,rank,hrs,wdS,weS,destRows,hrNote='',refWd=null,refWe=null;
   const extDir=e=>dir==='start'?e.b:dir==='end'?e.a:e.a+e.b;
   let scaleMax=1,selN={};
-  const rad=n=>3+Math.sqrt(n/scaleMax)*(sel?10:17);
+  const rad=n=>3+Math.sqrt(n/scaleMax)*(sel?6:17);
   const mv=id=>dir==='start'?stTot[id].s:dir==='end'?stTot[id].e:stTot[id].t;
   function compute(){
     PM=per.t==='all'?D.months.slice():per.t==='year'?yearMonths(per.k):[per.k];
@@ -399,7 +400,7 @@ function init(D){
     if(sel){Object.assign(selN,selPart(sel));maxSel=Math.max(1,...Object.values(selN))}
     scaleMax=sel?maxSel:maxT;
     const topIx={};if(sel)selTopOf(selPart(sel)).forEach(([id],i)=>{topIx[id]=i+1});
-    const RR=(id,r)=>topIx[id]?Math.max(r,9):r;
+    const RR=(id,r)=>topIx[id]?Math.max(r,8):r;
     const dv=(id,base)=>sel?(id===sel?maxSel:(selN[id]||0)):base;
     const dimmed=id=>sel&&id!==sel&&!topIx[id];
     const lblSet=new Set(sel?[sel,...Object.entries(selN).filter(([k])=>D.stations[k].wt).sort((a,b)=>b[1]-a[1]).slice(0,3).map(x=>x[0])]:[]);
@@ -427,7 +428,7 @@ function init(D){
       const e0=extN[id];if(!e0)return;const any_=dir==='start'?e0.b:dir==='end'?e0.a:e0.a+e0.b;
       if(!any_)return;
       const rows=()=>{const a_=e0.a,b_=e0.b;
-        const r=[];if(sel&&id!==sel)r.push({value:fmt(selN[id]||0),label:' trips with '+D.stations[sel].name});if(s.muni)r.push({value:s.muni,label:''});if(s.docks)r.push({value:String(s.docks),label:' docks'});if(s.closed)r.push({value:'Not in the current station list',label:''});
+        const r=[];if(sel&&id!==sel)r.push({value:fmt(selN[id]||0),label:' trips with '+D.stations[sel].name});if(s.muni)r.push({value:s.muni,label:''});if(s.docks)r.push({value:String(s.docks),label:' docks'});if(s.closed)r.push({value:'Not in the current station list, and no trips in the last two months',label:''});
         if(dir!=='start')r.push({color:'var(--s1)',value:fmt(a_),label:' trips from here to Watertown'});if(dir!=='end')r.push({color:'var(--s1)',value:fmt(b_),label:' trips from Watertown to here'});return r};
       if(sel===id)L.circleMarker([s.lat,s.lng],{radius:RR(id,rad(dv(id,any_)))+5,color:cInk,weight:1.5,fill:false,interactive:false}).addTo(LG);
       const mk=L.circleMarker([s.lat,s.lng],{radius:RR(id,rad(dv(id,any_))),color:sel===id?cInk:cInk2,weight:1.5,fillColor:s.closed?cAx:cBg,fillOpacity:dimmed(id)?.5:1,opacity:(!sel||sel===id)?.95:(dimmed(id)?.3:.9)}).addTo(LG);
@@ -513,7 +514,7 @@ function init(D){
   $('#mapLegend').replaceChildren(
     el('span',{},[(()=>{const c=sv('svg',{width:14,height:14,'aria-hidden':'true'});c.append(sv('circle',{cx:7,cy:7,r:5,fill:'var(--ink)'}));return c})(),'Watertown station']),
     el('span',{},[(()=>{const c=sv('svg',{width:14,height:14,'aria-hidden':'true'});c.append(sv('circle',{cx:7,cy:7,r:4,fill:'none',stroke:'var(--ink2)','stroke-width':1.5}));return c})(),'Other station']),
-    el('span',{},[(()=>{const c=sv('svg',{width:14,height:14,'aria-hidden':'true'});c.append(sv('circle',{cx:7,cy:7,r:4,fill:'var(--axis)',stroke:'var(--ink2)','stroke-width':1.5}));return c})(),'Not in the current station list']),
+    el('span',{},[(()=>{const c=sv('svg',{width:14,height:14,'aria-hidden':'true'});c.append(sv('circle',{cx:7,cy:7,r:4,fill:'var(--axis)',stroke:'var(--ink2)','stroke-width':1.5}));return c})(),'Not in the current station list, no recent trips']),
     el('span',{},[el('i',{class:'sw',style:'background:var(--s2);height:4px;margin-top:0'}),'Stays in Watertown']),
     el('span',{},[el('i',{class:'sw',style:'background:var(--s1);height:4px'}),'To or from elsewhere'])
   );
@@ -522,21 +523,31 @@ function init(D){
   function roundTop(x,y,w,h,r){r=Math.min(r,h,w/2);return'M'+x+' '+(y+h)+'V'+(y+r)+'Q'+x+' '+y+' '+(x+r)+' '+y+'H'+(x+w-r)+'Q'+(x+w)+' '+y+' '+(x+w)+' '+(y+r)+'V'+(y+h)+'Z'}
   let agg='month';
   /* monthly numbers for the current map filter: all stations or the selected one, and all / starts / ends */
+  let split='loc';
+  const tint=c=>'color-mix(in srgb, '+c+' 45%, var(--surface))';
+  function segsOf(r){
+    const bm=r.bm||0,tm=r.tm||0,inM=bm,inC=r.both-bm,outM=tm-bm,outC=(r.total-r.both)-(tm-bm);
+    if(split==='rider')return[{v:tm,c:'var(--ink2)',l:'Members',t:' by members'},{v:r.total-tm,c:'var(--axis)',l:'Casual riders',t:' by casual riders'}];
+    if(split==='both')return[{v:inM,c:'var(--s2)',l:'Members, start and end in Watertown',t:' members, start and end in Watertown'},{v:inC,c:tint('var(--s2)'),l:'Casual, start and end in Watertown',t:' casual, start and end in Watertown'},{v:outM,c:'var(--s1)',l:'Members, to or from elsewhere',t:' members, to or from elsewhere'},{v:outC,c:tint('var(--s1)'),l:'Casual, to or from elsewhere',t:' casual, to or from elsewhere'}];
+    return[{v:r.both,c:'var(--s2)',l:'Start and end in Watertown',t:' start and end in Watertown'},{v:r.total-r.both,c:'var(--s1)',l:'To or from elsewhere',t:' to or from elsewhere'}];
+  }
   function ser(m){
     const r=by[m];if(!r)return null;
     if(!sel){
-      if(dir==='start')return{total:r.start,both:r.both,med_min:null};
-      if(dir==='end')return{total:r.end,both:r.both,med_min:null};
-      return r;
+      if(dir==='start')return{total:r.start,both:r.both,tm:r.sm||0,bm:r.bm||0,med_min:null};
+      if(dir==='end')return{total:r.end,both:r.both,tm:r.em||0,bm:r.bm||0,med_min:null};
+      return{total:r.total,both:r.both,tm:r.tm||0,bm:r.bm||0,med_min:r.med_min};
     }
     if(D.stations[sel].wt){
-      const v=(D.station_months[sel]||{})[m]||[0,0];let so=0,si=0;
-      D.flows.forEach(f=>{const n=f.m[m]||0;if(!n)return;if(f.s===sel)so+=n;if(f.e===sel)si+=n});
-      return dir==='start'?{total:v[0],both:so,med_min:null}:dir==='end'?{total:v[1],both:si,med_min:null}:{total:v[0]+v[1],both:so+si,med_min:null};
+      const v=(D.station_months[sel]||{})[m]||[0,0],vm=((D.station_months_mem||{})[sel]||{})[m]||[0,0];let so=0,si=0,soM=0,siM=0;
+      D.flows.forEach(f=>{const n=f.m[m]||0;if(!n)return;const nm=(f.mm||{})[m]||0;if(f.s===sel){so+=n;soM+=nm}if(f.e===sel){si+=n;siM+=nm}});
+      return dir==='start'?{total:v[0],both:so,tm:vm[0],bm:soM,med_min:null}:dir==='end'?{total:v[1],both:si,tm:vm[1],bm:siM,med_min:null}:{total:v[0]+v[1],both:so+si,tm:vm[0]+vm[1],bm:soM+siM,med_min:null};
     }
     let a=0,b=0;const ws=(D.ext_routes||{})[sel]||{};
     Object.values(ws).forEach(mm=>{const v=mm[m];if(v){a+=v[0];b+=v[1]}});
-    return{total:dir==='start'?b:dir==='end'?a:a+b,both:0,med_min:null};
+    let aM=0,bM=0;const wm=((D.ext_mem||{})[sel])||{};
+    Object.values(wm).forEach(mm=>{const v=mm[m];if(v){aM+=v[0];bM+=v[1]}});
+    return{total:dir==='start'?b:dir==='end'?a:a+b,both:0,tm:dir==='start'?bM:dir==='end'?aM:aM+bM,bm:0,med_min:null};
   }
   function monWhat(){
     const who=sel?D.stations[sel].name:'Watertown';
@@ -549,7 +560,7 @@ function init(D){
     const out=[];
     for(let y=+first.slice(0,4);y<=+last.slice(0,4);y++){
       const ms=rng.filter(m=>m.startsWith(String(y))&&by[m]);
-      const r=ms.length?ms.reduce((a,m)=>{const q=ser(m);return{total:a.total+q.total,both:a.both+q.both}},{total:0,both:0}):null;
+      const r=ms.length?ms.reduce((a,m)=>{const q=ser(m);return{total:a.total+q.total,both:a.both+q.both,tm:a.tm+q.tm,bm:a.bm+q.bm}},{total:0,both:0,tm:0,bm:0}):null;
       const span=ms.length&&ms.length<12?MN[+ms[0].slice(5)-1]+' to '+MN[+ms[ms.length-1].slice(5)-1]:'';
       let dk=0,dn=0,du=0;
       WT.forEach(id=>{const sm=D.station_months[id]||{};if(Object.keys(sm).some(m=>m.startsWith(String(y))&&sm[m][0]+sm[m][1]>0)){dn++;const d_=D.stations[id].docks;if(d_)dk+=d_;else du++}});
@@ -563,12 +574,14 @@ function init(D){
     $('#gapLeg').style.display=(!isY&&gaps)?'':'none';
     $('#dockLeg').style.display=dk?'':'none';
     $('#mon-h').textContent=(isY?'Trips by year':'Trips by month')+(sel?': '+D.stations[sel].name:'');
-    $('#monSub').textContent=(isY?'Yearly ':'Monthly ')+monWhat()+(sel&&!D.stations[sel].wt?'.':', split by whether they stay in town')+(sel&&!D.stations[sel].wt?'':(dk?', with the docks at the Watertown stations that had trips that year. A year marked * covers only part of the year.':'.'))+(sel?' Click the station again on the map to clear it.':(dir!=='all'?' Follows the All, Starts and Ends switch on the map.':''));
+    $('#monSub').textContent=(isY?'Yearly ':'Monthly ')+monWhat()+(sel&&!D.stations[sel].wt?(split==='loc'?'.':', split by rider type'):split==='rider'?', split by members and casual riders':split==='both'?', split by whether they stay in town and by rider type':', split by whether they stay in town')+(sel&&!D.stations[sel].wt?'':(dk?', with the docks at the Watertown stations that had trips that year. A year marked * covers only part of the year.':'.'))+(sel?' Click the station again on the map to clear it.':(dir!=='all'?' Follows the All, Starts and Ends switch on the map.':''));
     document.querySelectorAll('.tog button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.agg===agg)));
+    document.querySelectorAll('#splitTog button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.split===split)));
+    $('#monLegSeg').replaceChildren(...segsOf({total:0,both:0,tm:0,bm:0}).slice().reverse().map(sg=>{const sp=document.createElement('span'),i=document.createElement('i');i.className='sw';i.style.background=sg.c;sp.append(i,sg.l);return sp}));
     const box_=$('#c-monthly'),W=Math.max(300,box_.clientWidth||700),H=260,ml=44,mr=dk?46:4,mt=8,mb=30,pw=W-ml-mr,ph=H-mt-mb;
     const n=U.length,slot=pw/n,bw=isY?Math.min(64,Math.max(10,slot*.6)):Math.min(24,Math.max(4,slot*.7));
     const nc=nice(Math.max(...U.map(u=>u.r?u.r.total:0))),y=v=>mt+ph-v/nc.max*ph;
-    const svg=sv('svg',{viewBox:'0 0 '+W+' '+H,width:W,height:H,role:'img','aria-label':'Stacked columns of '+(isY?'yearly':'monthly')+' '+monWhat()+', with the share that stays in Watertown. A table view follows.'});
+    const svg=sv('svg',{viewBox:'0 0 '+W+' '+H,width:W,height:H,role:'img','aria-label':'Stacked columns of '+(isY?'yearly':'monthly')+' '+monWhat()+', '+(split==='rider'?'split by members and casual riders':split==='both'?'split by trip location and rider type':'with the share that stays in Watertown')+'. A table view follows.'});
     for(let v=0;v<=nc.max;v+=nc.step){svg.append(sv('line',{class:v===0?'ax':'gl',x1:ml,x2:W-mr,y1:y(v),y2:y(v)}));svg.append(sv('text',{x:ml-6,y:y(v)+4,'text-anchor':'end'},fmt(v)))}
     U.forEach((u,i)=>{
       const m=u.k,r=u.r,cx=ml+slot*(i+.5),x=cx-bw/2;
@@ -579,11 +592,14 @@ function init(D){
       if(r){const pick=()=>{setPeriod(isY?{t:'year',k:u.k}:{t:'month',k:u.k})};g.addEventListener('click',pick);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick()}})}
       g.append(sv('rect',{class:'hit',x:ml+slot*i,y:mt,width:slot,height:ph,fill:'transparent'}));
       if(r){
-        const h1=r.both/nc.max*ph,h2=(r.total-r.both)/nc.max*ph;
-        if(h1>0)g.append(sv('rect',{class:'seg',x,y:y(r.both),width:bw,height:h1,fill:'var(--s2)'}));
-        if(h2>0){const gap=h1>0?2:0,hh=Math.max(0,h2-gap),yy=y(r.total);
-          g.append(hh>4?sv('path',{class:'seg',d:roundTop(x,yy,bw,hh,4),fill:'var(--s1)'}):sv('rect',{class:'seg',x,y:yy,width:bw,height:hh,fill:'var(--s1)'}));}
-        const rows=[{color:'var(--s1)',value:fmt(r.total-r.both),label:' to or from elsewhere'},{color:'var(--s2)',value:fmt(r.both),label:' start and end in Watertown ('+pct(r.both,r.total)+')'}];
+        const segs=segsOf(r);let acc=0;
+        segs.forEach((sg,j)=>{
+          if(sg.v<=0)return;
+          const top=acc+sg.v,gap=acc>0?2:0,hh=Math.max(0,sg.v/nc.max*ph-gap),yy=y(top),last=segs.slice(j+1).every(q=>q.v<=0);
+          g.append(last&&hh>4?sv('path',{class:'seg',d:roundTop(x,yy,bw,hh,4),fill:sg.c}):sv('rect',{class:'seg',x,y:yy,width:bw,height:hh,fill:sg.c}));
+          acc=top;
+        });
+        const rows=segs.filter(sg=>sg.v>0).reverse().map(sg=>({color:sg.c,value:fmt(sg.v),label:sg.t+' ('+pct(sg.v,r.total)+')'}));
         if(isY){rows.push({value:fmt(Math.round(r.total/u.n)),label:' trips per month on average'});if(part)rows.push({value:u.n+' months',label:' of data ('+u.span+')'});
           rows.push({color:'var(--s3)',value:fmt(u.docks),label:' docks at '+u.dst+' stations with trips'+(u.dunk?' ('+u.dunk+' with unknown dock count)':'')})}
         else if(r.med_min!=null)rows.push({value:r.med_min.toFixed(1)+' min',label:' median trip'});
@@ -613,11 +629,12 @@ function init(D){
     }
     box_.replaceChildren(svg);
     const T_=agg==='year'
-      ?table(['Year','Months of data','Trips','Start and end in Watertown','Share','Trips per month','Stations with trips','Docks at those stations'],U.map(u=>[u.label,u.n+(u.span?' ('+u.span+')':''),u.r?fmt(u.r.total):'–',u.r?fmt(u.r.both):'–',u.r?pct(u.r.both,u.r.total):'–',u.r?fmt(Math.round(u.r.total/u.n)):'–',sel?'–':u.dst,sel?'–':fmt(u.docks)+(u.dunk?' ('+u.dunk+' unknown)':'')]))
-      :table(['Month','Trips','Start and end in Watertown','Share','Median min'],D.monthly.map(r=>{const q=ser(r.m);return[mlabel(r.m),fmt(q.total),fmt(q.both),pct(q.both,q.total),q.med_min!=null?q.med_min.toFixed(1):'–']}));
+      ?table(['Year','Months of data','Trips','Start and end in Watertown','Share','Members','Member share','Trips per month','Stations with trips','Docks at those stations'],U.map(u=>[u.label,u.n+(u.span?' ('+u.span+')':''),u.r?fmt(u.r.total):'–',u.r?fmt(u.r.both):'–',u.r?pct(u.r.both,u.r.total):'–',u.r?fmt(u.r.tm):'–',u.r?pct(u.r.tm,u.r.total):'–',u.r?fmt(Math.round(u.r.total/u.n)):'–',sel?'–':u.dst,sel?'–':fmt(u.docks)+(u.dunk?' ('+u.dunk+' unknown)':'')]))
+      :table(['Month','Trips','Start and end in Watertown','Share','Members','Member share','Median min'],D.monthly.map(r=>{const q=ser(r.m);return[mlabel(r.m),fmt(q.total),fmt(q.both),pct(q.both,q.total),fmt(q.tm),pct(q.tm,q.total),q.med_min!=null?q.med_min.toFixed(1):'–']}));
     $('#t-monthly').replaceChildren(T_);
   }
   document.querySelectorAll('.tog button').forEach(b=>b.addEventListener('click',()=>{agg=b.dataset.agg;hideTip();renderMonthly();growthTable()}));
+  document.querySelectorAll('#splitTog button').forEach(b=>b.addEventListener('click',()=>{split=b.dataset.split;hideTip();renderMonthly()}));
 
   /* hours */
   const hl=h=>h===0?'12 am':h<12?h+' am':h===12?'12 pm':(h-12)+' pm';

@@ -8,7 +8,7 @@ A trip counts if it starts **or** ends at a Watertown station. The page also sho
 
 - **Headline numbers:** the share of trips that stay in Watertown, total trips, change from the same months a year earlier, median trip length, e-bike share, and stations in service.
 - **Where the trips run:** a map of Watertown and the stations it trades trips with. Filter to trips that start in Watertown, end there, or both. Hover a station for its municipality, dock count and trip counts.
-- **Trips by month or year:** stacked columns split by whether trips stay in town.
+- **Trips by month or year:** stacked columns split by whether trips stay in town, by members and casual riders, or both.
 - **When people ride:** share of trips by hour of day, weekdays and weekends.
 - **Where trips go:** the other end of each trip, by municipality.
 - **Top 10 destinations and starts:** with an option to leave Watertown stations out.
