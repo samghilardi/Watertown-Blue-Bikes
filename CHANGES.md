@@ -1,0 +1,52 @@
+# What's new
+
+## Explore one station at a time
+
+Click any station on the map to focus the page on it. Click it again to clear.
+
+- **Trips by month or year** shows only that station's trips, split into trips that stay in Watertown and trips that go elsewhere.
+- **When people ride** shows that station's hour-of-day pattern. Dashed lines show all Watertown trips for comparison.
+- **Where trips go** shows the municipalities at the other end of that station's trips.
+- **Busiest stations panel** lists the ten stations it trades the most trips with. Those ten are numbered 1 to 10 on the map.
+
+An **All / Starts / Ends** switch above the map narrows all of these to trips that start at, or end at, the station. With no station selected, the switch applies to all Watertown stations.
+
+Hour-of-day data is kept for Watertown stations only. Selecting a station elsewhere leaves "When people ride" on all Watertown trips.
+
+## Map
+
+- Every station can be clicked and has a tooltip, not only those in Watertown.
+- All stations are sized on one shared scale of trips. Selecting a station re-sizes every dot to show trips with that station.
+- The map follows the Period menu.
+- A **Trip lines** button hides or shows the lines between stations.
+- The base map is a simpler grey version of OpenStreetMap.
+- A **Bike lanes and paths** button shows cycling infrastructure from CyclOSM over the base map. It is on by default and can be switched off. This overlay is in the self-hosted version only, because it loads map tiles.
+
+## Top 10 destinations and starts
+
+- New sections ranking the stations where trips end and where trips begin.
+- A menu shows the top 10, 25, 50 or all stations.
+- **Exclude Watertown stations** leaves in-town stations out.
+- **All trips** uses the same counts as the map. **Watertown only** counts a Watertown station only for trips to or from another Watertown station.
+
+## Time controls
+
+- A **Period** menu limits every section to all months, one year, or one month. It opens on the latest year.
+- **Group time series by** month or year applies to every time-based chart and table.
+- The yearly chart adds a second axis for active docks.
+
+## Other changes
+
+- The headline now shows total trips, and the first tile shows the share of trips that start and end in Watertown.
+- Stations no longer in service appear in grey italics in the tables.
+- A chart of Watertown station growth replaces the live station feed.
+- Data now runs from July 2020 to November 2026.
+- Watertown St at 5th Ave is listed with 18 docks.
+- The "About the data" text has been rewritten.
+
+## Running your own copy
+
+- The site can be hosted anywhere that serves static files, with Leaflet bundled. See the README for GitHub Pages and local setup.
+- If the `leaflet/` folder is missing, the page loads Leaflet from a CDN.
+- `data.json` has new fields for hour of day by station. It also holds system-wide trip counts per station and month that the page does not use yet. These can be removed from `tools/process_trips.py` to shrink the file by about 0.4 MB.
+- `tools/process_trips.py` now reads every row of every file, so a full rebuild takes about 5 minutes.

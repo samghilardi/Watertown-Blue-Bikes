@@ -13,7 +13,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-app
 a{color:inherit;text-underline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
-<style>.leaflet-marker-icon.numdot{text-align:center;font:700 10px/20px system-ui,sans-serif;color:var(--ink);pointer-events:none}.leaflet-marker-icon.numdot.inv{color:var(--bg)}</style>
+<style>.leaflet-marker-icon.numdot{text-align:center;font:800 12.5px/24px system-ui,sans-serif;color:var(--ink);pointer-events:none}.leaflet-marker-icon.numdot.inv{color:var(--bg)}</style>
 </head>
 <body>
 
@@ -66,6 +66,7 @@ header.top p{margin:0;color:var(--ink2);max-width:62ch}
 #c-map{position:relative;z-index:0;height:min(72vh,580px);min-height:380px;border-radius:8px;overflow:hidden;background:var(--bg);min-width:0}
 .leaflet-tooltip.lbl{background:transparent;border:0;box-shadow:none;color:var(--ink);font:12px/1.2 system-ui,-apple-system,"Segoe UI",sans-serif;padding:0;text-shadow:0 0 3px var(--surface),0 0 3px var(--surface),0 0 3px var(--surface)}
 .leaflet-tooltip.lbl::before{display:none}
+.leaflet-bikePane-pane{filter:hue-rotate(-80deg) saturate(1.1);opacity:.85}
 .osm-simple .leaflet-tile-pane{filter:grayscale(1) contrast(.8) brightness(1.1)}
 @media (prefers-color-scheme:dark){.osm-simple .leaflet-tile-pane{filter:grayscale(1) invert(1) contrast(.85) brightness(.85)}}
 .legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin:10px 0 0;font-size:12.5px;color:var(--ink2)}
@@ -82,7 +83,7 @@ header.top p{margin:0;color:var(--ink2);max-width:62ch}
 <section class="card" aria-labelledby="map-h">
   <h2 id="map-h">Where the trips run</h2>
   <p class="sub" id="mapSub">Dots are sized by trips: dark dots are Watertown stations and hollow dots are stations elsewhere. Lines join stations that trade trips, thicker for more. Select a station for detail. Drag and zoom the map to look around.</p>
-  <div class="pillrow"><span class="tog2" role="group" aria-label="Which trips to show on the map"><button type="button" data-dir="all" aria-pressed="true">All</button><button type="button" data-dir="start" aria-pressed="false">Starts</button><button type="button" data-dir="end" aria-pressed="false">Ends</button></span></div>
+  <div class="pillrow"><span class="tog2" role="group" aria-label="Which trips to show on the map"><button type="button" data-dir="all" aria-pressed="true">All</button><button type="button" data-dir="start" aria-pressed="false">Starts</button><button type="button" data-dir="end" aria-pressed="false">Ends</button></span><button type="button" class="pill" id="lineToggle" aria-pressed="true">Trip lines</button><button type="button" class="pill" id="bikeToggle" aria-pressed="true">Bike lanes and paths</button></div>
   <div class="maprow">
     <div id="c-map"></div>
     <div class="panel" id="mapPanel" aria-live="polite"></div>
@@ -133,7 +134,7 @@ table.t tr.off td:first-child{font-style:italic}
 <section class="card" aria-labelledby="hr-h">
   <h2 id="hr-h">When people ride</h2>
   <p class="sub" id="hrSub">Share of trips by hour of day, by start time. Weekday and weekend each add up to 100%.</p>
-  <div class="leg"><span><i class="sw" style="background:var(--s1)"></i>Weekdays</span><span><i class="sw" style="background:var(--s2)"></i>Weekends</span></div>
+  <div class="leg"><span><i class="sw" style="background:var(--s1)"></i>Weekdays</span><span><i class="sw" style="background:var(--s2)"></i>Weekends</span><span id="hrRef" style="display:none"><svg width="22" height="10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" stroke="var(--ink2)" stroke-width="1.5" stroke-dasharray="4 4"/></svg>All Watertown trips, for comparison</span></div>
   <div class="chart" id="c-hours"></div>
   <details class="tv"><summary>Table view</summary><div class="scroll" id="t-hours"></div></details>
 </section>
@@ -300,7 +301,7 @@ function init(D){
   WT.forEach(id=>{const sm=D.station_months[id]||{};stFirst[id]=Object.keys(sm).sort().find(m=>sm[m][0]+sm[m][1]>0)||null});
   let dir='all';
   let sysS={},sysE={},sysTot=0,endMuni=[];
-  let PM,Tp,stTot,extN,pairList,maxPair,maxT,rank,hrs,wdS,weS,destRows,hrNote='';
+  let PM,Tp,stTot,extN,pairList,maxPair,maxT,rank,hrs,wdS,weS,destRows,hrNote='',refWd=null,refWe=null;
   const extDir=e=>dir==='start'?e.b:dir==='end'?e.a:e.a+e.b;
   let scaleMax=1,selN={};
   const rad=n=>4+Math.sqrt(n/scaleMax)*9;
@@ -369,6 +370,20 @@ function init(D){
      For CARTO's cleaner Positron / Dark Matter maps, get a free key at https://carto.com/basemaps/apikey/
      (no account needed) and paste it between the quotes below. */
   const CARTO_KEY='';
+  /* Bike lanes and paths: CyclOSM "lite" overlay (OpenStreetMap data, tiles hosted by OpenStreetMap France, fair-use policy).
+     It sits in its own pane above the base map so the grey filter does not wash out its colours. Set SHOW_BIKE to false to start with it off. */
+  let SHOW_BIKE=true,BL=null;
+  function setBike(){
+    if(!LMAP)return;
+    if(!LMAP.getPane('bikePane')){const pn=LMAP.createPane('bikePane');pn.style.zIndex=250;pn.style.pointerEvents='none'}
+    if(BL){LMAP.removeLayer(BL);BL=null}
+    if(SHOW_BIKE){
+      BL=L.tileLayer('https://{s}.tile-cyclosm.openstreetmap.fr/cyclosm-lite/{z}/{x}/{y}.png',{subdomains:'abc',maxZoom:20,pane:'bikePane',attribution:'bike lanes &copy; <a href="https://www.cyclosm.org">CyclOSM</a>'});
+      BL.addTo(LMAP);
+    }
+    const b=document.getElementById('bikeToggle');if(b)b.setAttribute('aria-pressed',String(SHOW_BIKE));
+  }
+  document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#bikeToggle');if(b){SHOW_BIKE=!SHOW_BIKE;setBike()}});
   function setTiles(){
     if(!LMAP)return;
     const dark=matchMedia('(prefers-color-scheme: dark)').matches;
@@ -381,6 +396,7 @@ function init(D){
     }
     LMAP.getContainer().classList.toggle('osm-simple',!CARTO_KEY);
     TL.addTo(LMAP);TL.bringToBack();
+    setBike();
   }
   const cssv=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
   function renderMap(){
@@ -389,9 +405,9 @@ function init(D){
     if(sel){Object.assign(selN,selPart(sel));maxSel=Math.max(1,...Object.values(selN))}
     scaleMax=sel?maxSel:maxT;
     const topIx={};if(sel)selTopOf(selPart(sel)).forEach(([id],i)=>{topIx[id]=i+1});
-    const RR=(id,r)=>topIx[id]?Math.max(r,8):r;
+    const RR=(id,r)=>topIx[id]?Math.max(r,11):r;
     const dv=(id,base)=>sel?(id===sel?maxSel:(selN[id]||0)):base;
-    const dimmed=id=>sel&&id!==sel&&!selN[id];
+    const dimmed=id=>sel&&id!==sel&&!topIx[id];
     const lblSet=new Set(sel?[sel,...Object.entries(selN).filter(([k])=>D.stations[k].wt).sort((a,b)=>b[1]-a[1]).slice(0,3).map(x=>x[0])]:[]);
     $('#mapSub').textContent=sel?'Dots are sized by trips with '+D.stations[sel].name+'. Select it again to go back.':dirText[dir];
     const cont=$('#c-map');
@@ -408,9 +424,10 @@ function init(D){
     pairList.slice().sort((a,b)=>a.n-b.n).forEach(p=>{
       const A=D.stations[p.a],B=D.stations[p.b];
       const touchSel=sel&&(p.a===sel||p.b===sel);
+      if(!showLines)return;
       if(!touchSel&&p.n<maxPair*.03)return;
       const internal=A.wt&&B.wt,w=1+Math.sqrt(p.n/maxPair)*7;
-      L.polyline([[A.lat,A.lng],[B.lat,B.lng]],{color:internal?cS2:cS1,weight:w,opacity:sel?(touchSel?.85:.08):.4,lineCap:'round',interactive:false}).addTo(LG);
+      L.polyline([[A.lat,A.lng],[B.lat,B.lng]],{color:internal?cS2:cS1,weight:w,opacity:sel?(touchSel?(topIx[p.a===sel?p.b:p.a]?.85:.25):.08):.2,lineCap:'round',interactive:false}).addTo(LG);
     });
     Object.entries(D.stations).filter(([id,s])=>!s.wt&&extN[id]).sort((a,b)=>dv(b[0],extDir(extN[b[0]]))-dv(a[0],extDir(extN[a[0]]))).forEach(([id,s])=>{
       const e0=extN[id];if(!e0)return;const any_=dir==='start'?e0.b:dir==='end'?e0.a:e0.a+e0.b;
@@ -420,7 +437,7 @@ function init(D){
         if(dir!=='start')r.push({color:'var(--s1)',value:fmt(a_),label:' trips from here to Watertown'});if(dir!=='end')r.push({color:'var(--s1)',value:fmt(b_),label:' trips from Watertown to here'});return r};
       if(sel===id)L.circleMarker([s.lat,s.lng],{radius:RR(id,rad(dv(id,any_)))+5,color:cInk,weight:1.5,fill:false,interactive:false}).addTo(LG);
       const mk=L.circleMarker([s.lat,s.lng],{radius:RR(id,rad(dv(id,any_))),color:sel===id?cInk:cInk2,weight:1.5,fillColor:cBg,fillOpacity:dimmed(id)?.5:1,opacity:(!sel||sel===id)?.95:(dimmed(id)?.3:.9)}).addTo(LG);
-      if(topIx[id])L.marker([s.lat,s.lng],{icon:L.divIcon({className:'numdot',html:String(topIx[id]),iconSize:[20,20]}),interactive:false,keyboard:false}).addTo(LG);
+      if(topIx[id])L.marker([s.lat,s.lng],{icon:L.divIcon({className:'numdot',html:String(topIx[id]),iconSize:[24,24]}),interactive:false,keyboard:false}).addTo(LG);
       mk.on('mousemove',e=>showTip(e.originalEvent.clientX,e.originalEvent.clientY,s.name,rows()));
       mk.on('mouseout',hideTip);
       mk.on('click',e=>{L.DomEvent.stopPropagation(e);sel=sel===id?null:id;hideTip();renderMap();renderPanel();refreshSel()});
@@ -430,7 +447,7 @@ function init(D){
       const s=D.stations[id],r=RR(id,rad(dv(id,mv(id))));
       if(sel===id)L.circleMarker([s.lat,s.lng],{radius:r+4,color:cInk,weight:1.5,fill:false,interactive:false}).addTo(LG);
       const mk=L.circleMarker([s.lat,s.lng],{radius:r,color:cSurf,weight:2,fillColor:cInk,fillOpacity:dimmed(id)?.3:1,opacity:dimmed(id)?.3:1}).addTo(LG);
-      if(topIx[id])L.marker([s.lat,s.lng],{icon:L.divIcon({className:'numdot inv',html:String(topIx[id]),iconSize:[20,20]}),interactive:false,keyboard:false}).addTo(LG);
+      if(topIx[id])L.marker([s.lat,s.lng],{icon:L.divIcon({className:'numdot inv',html:String(topIx[id]),iconSize:[24,24]}),interactive:false,keyboard:false}).addTo(LG);
       mk.on('mousemove',e=>showTip(e.originalEvent.clientX,e.originalEvent.clientY,s.name,stRows(id)));
       mk.on('mouseout',hideTip);
       mk.on('click',e=>{L.DomEvent.stopPropagation(e);sel=sel===id?null:id;hideTip();renderMap();renderPanel();refreshSel()});
@@ -453,6 +470,12 @@ function init(D){
     }
     const wdT=sumA(hrs.wd)||1,weT=sumA(hrs.we)||1;
     wdS=hrs.wd.map(v=>100*v/wdT);weS=hrs.we.map(v=>100*v/weT);
+    refWd=refWe=null;
+    if(sel||dir!=='all'){
+      const a=Array(24).fill(0),b=Array(24).fill(0);
+      PM.forEach(m=>{const h=D.hours_m[m];for(let i=0;i<24;i++){a[i]+=h.wd[i];b[i]+=h.we[i]}});
+      const at=sumA(a)||1,bt=sumA(b)||1;refWd=a.map(v=>100*v/at);refWe=b.map(v=>100*v/bt);
+    }
   }
   function refreshSel(){renderMonthly();renderDest();calcHours();renderHours();hoursTable()}
   /* where trips go for the map filter */
@@ -604,13 +627,15 @@ function init(D){
   /* hours */
   const hl=h=>h===0?'12 am':h<12?h+' am':h===12?'12 pm':(h-12)+' pm';
   function renderHours(){
-    $('#hrSub').textContent='Share of '+((!sel&&dir==='all')?'trips':'trips that '+(dir==='start'?'start at ':dir==='end'?'end at ':'start or end at ')+(sel?D.stations[sel].name:'a Watertown station'))+' by hour of day, by start time. Weekday and weekend each add up to 100%.'+hrNote;
+    $('#hrRef').style.display=refWd?'':'none';
+    $('#hrSub').textContent='Share of '+((!sel&&dir==='all')?'trips':'trips that '+(dir==='start'?'start at ':dir==='end'?'end at ':'start or end at ')+(sel?D.stations[sel].name:'a Watertown station'))+' by hour of day, by start time. Weekday and weekend each add up to 100%.'+(refWd?' Based on '+fmt(sumA(hrs.wd)+sumA(hrs.we))+' trips.':'')+hrNote;
     const c=$('#c-hours'),W=Math.max(300,c.clientWidth||700),H=240,ml=40,mr=10,mt=10,mb=30,pw=W-ml-mr,ph=H-mt-mb;
-    const nc=nice(Math.max(1,...wdS,...weS)),x=h=>ml+pw*h/23,y=v=>mt+ph-v/nc.max*ph;
+    const nc=nice(Math.max(1,...wdS,...weS,...(refWd||[]),...(refWe||[]))),x=h=>ml+pw*h/23,y=v=>mt+ph-v/nc.max*ph;
     const svg=sv('svg',{viewBox:'0 0 '+W+' '+H,width:W,height:H,role:'img','aria-label':'Share of trips by hour of day, weekdays and weekends. A table view follows.'});
     for(let v=0;v<=nc.max+1e-9;v+=nc.step){svg.append(sv('line',{class:v===0?'ax':'gl',x1:ml,x2:W-mr,y1:y(v),y2:y(v)}));svg.append(sv('text',{x:ml-6,y:y(v)+4,'text-anchor':'end'},v+'%'))}
     [0,6,12,18,23].forEach(h=>svg.append(sv('text',{x:x(h),y:H-10,'text-anchor':h===0?'start':h===23?'end':'middle'},hl(h))));
     const path=a=>a.map((v,h)=>(h?'L':'M')+x(h).toFixed(1)+' '+y(v).toFixed(1)).join('');
+    if(refWd){svg.append(sv('path',{d:path(refWd),fill:'none',stroke:'var(--s1)','stroke-width':1.5,'stroke-dasharray':'4 4',opacity:.55,'pointer-events':'none'}));svg.append(sv('path',{d:path(refWe),fill:'none',stroke:'var(--s2)','stroke-width':1.5,'stroke-dasharray':'4 4',opacity:.55,'pointer-events':'none'}))}
     svg.append(sv('path',{d:path(wdS),fill:'none',stroke:'var(--s1)','stroke-width':2,'stroke-linejoin':'round','stroke-linecap':'round'}));
     svg.append(sv('path',{d:path(weS),fill:'none',stroke:'var(--s2)','stroke-width':2,'stroke-linejoin':'round','stroke-linecap':'round'}));
     const ch=sv('line',{y1:mt,y2:mt+ph,stroke:'var(--axis)','stroke-width':1,style:'display:none'});
@@ -655,7 +680,8 @@ function init(D){
   }
 
   /* top 10 destinations and starts */
-  let exW=false,topN='10',scope='all';
+  let exW=false,topN='10',scope='all',showLines=true;
+  document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#lineToggle');if(b){showLines=!showLines;b.setAttribute('aria-pressed',String(showLines));renderMap()}});
   document.querySelectorAll('.scopeTog button').forEach(b=>b.addEventListener('click',()=>{scope=b.dataset.scope;document.querySelectorAll('.scopeTog button').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.scope===scope)));hideTip();renderTopLists()}));
   $('#topN').addEventListener('change',e=>{topN=e.target.value;renderTopLists()});
   $('#exW').addEventListener('click',e=>{exW=!exW;e.currentTarget.setAttribute('aria-pressed',String(exW));renderTopLists()});

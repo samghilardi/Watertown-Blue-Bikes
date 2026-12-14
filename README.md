@@ -61,6 +61,7 @@ Any static host works, including GitHub Pages, Cloudflare Pages and Netlify. Ser
 
 - Trip data: [Bluebikes system data](https://www.bluebikes.com/system-data), published by Bluebikes. Check their terms before reusing the data elsewhere.
 - Map data: &copy; [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors. By default the base map is OpenStreetMap's standard tiles turned grey, which is fine for a small site; its free tile server is meant for light use. For a cleaner look, get a free [CARTO basemaps key](https://carto.com/basemaps/apikey/) (no account needed) and paste it into `CARTO_KEY` in `index.html`; the page then uses CARTO's Positron and Dark Matter maps with the required CARTO attribution. To use another provider, change the tile URL in the `setTiles` function.
+- Bike lanes and paths: the optional overlay on the map is [CyclOSM](https://www.cyclosm.org) ("lite" tiles), drawn from OpenStreetMap data and hosted by OpenStreetMap France under a fair-use policy. The overlay is on by default; set `SHOW_BIKE` to `false` in `index.html` to start with it off.
 - Map library: [Leaflet](https://leafletjs.com) 1.9.4, BSD 2-Clause license (see `leaflet/LICENSE.txt`).
 
 This is an independent project and is not affiliated with or endorsed by Bluebikes or its operators.
