@@ -13,7 +13,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-app
 a{color:inherit;text-underline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
-<style>.leaflet-marker-icon.numdot{text-align:center;font:800 12.5px/24px system-ui,sans-serif;color:var(--ink);pointer-events:none}.leaflet-marker-icon.numdot.inv{color:var(--bg)}</style>
+<style>.leaflet-marker-icon.numdot{text-align:center;font:800 11.5px/24px system-ui,sans-serif;color:var(--ink);pointer-events:none}.leaflet-marker-icon.numdot.inv{color:var(--bg)}</style>
 </head>
 <body>
 
@@ -300,11 +300,10 @@ function init(D){
   const stFirst={};
   WT.forEach(id=>{const sm=D.station_months[id]||{};stFirst[id]=Object.keys(sm).sort().find(m=>sm[m][0]+sm[m][1]>0)||null});
   let dir='all';
-  let sysS={},sysE={},sysTot=0,endMuni=[];
   let PM,Tp,stTot,extN,pairList,maxPair,maxT,rank,hrs,wdS,weS,destRows,hrNote='',refWd=null,refWe=null;
   const extDir=e=>dir==='start'?e.b:dir==='end'?e.a:e.a+e.b;
   let scaleMax=1,selN={};
-  const rad=n=>3+Math.sqrt(n/scaleMax)*17;
+  const rad=n=>3+Math.sqrt(n/scaleMax)*(sel?10:17);
   const mv=id=>dir==='start'?stTot[id].s:dir==='end'?stTot[id].e:stTot[id].t;
   function compute(){
     PM=per.t==='all'?D.months.slice():per.t==='year'?yearMonths(per.k):[per.k];
@@ -327,11 +326,6 @@ function init(D){
     const ag=[];Object.entries(D.other_m).forEach(([muni,mm])=>{let n=0;PM.forEach(m=>{n+=mm[m]||0});if(n)ag.push({muni,n})});
     destRows=ag.sort((a,b)=>b.n-a.n);
     const ix=PM.map(m=>D.months.indexOf(m)),sm=a=>ix.reduce((t,i)=>t+a[i],0);
-    sysS={};sysE={};
-    Object.entries(D.sys_start||{}).forEach(([id,a])=>{const n=sm(a);if(n)sysS[id]=n});
-    Object.entries(D.sys_end||{}).forEach(([id,a])=>{const n=sm(a);if(n)sysE[id]=n});
-    sysTot=sm(D.sys_total||[]);
-    endMuni=Object.entries(D.end_muni||{}).map(([muni,a])=>({muni,n:sm(a)})).filter(o=>o.n>0).sort((a,b)=>b.n-a.n);
   }
   function renderTop(){
     $('#cover').textContent='Trips that start or end at a Watertown station, '+(per.t==='all'?mlabel(first)+' to '+mlabel(last):perName())+'.';
@@ -405,7 +399,7 @@ function init(D){
     if(sel){Object.assign(selN,selPart(sel));maxSel=Math.max(1,...Object.values(selN))}
     scaleMax=sel?maxSel:maxT;
     const topIx={};if(sel)selTopOf(selPart(sel)).forEach(([id],i)=>{topIx[id]=i+1});
-    const RR=(id,r)=>topIx[id]?Math.max(r,11):r;
+    const RR=(id,r)=>topIx[id]?Math.max(r,9):r;
     const dv=(id,base)=>sel?(id===sel?maxSel:(selN[id]||0)):base;
     const dimmed=id=>sel&&id!==sel&&!topIx[id];
     const lblSet=new Set(sel?[sel,...Object.entries(selN).filter(([k])=>D.stations[k].wt).sort((a,b)=>b[1]-a[1]).slice(0,3).map(x=>x[0])]:[]);

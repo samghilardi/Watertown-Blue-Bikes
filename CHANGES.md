@@ -1,5 +1,11 @@
 # What's new
 
+## Smaller, Watertown-only data file
+
+The data file no longer carries system-wide counts for stations outside Watertown, which nothing on the page used. `data.json` is about 25% smaller. Every number on the page is unchanged.
+
+When a station is selected, the map dots are also drawn smaller so the numbered partners stay readable.
+
 ## Explore one station at a time
 
 Click any station on the map to focus the page on it. Click it again to clear.
