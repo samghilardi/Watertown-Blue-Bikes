@@ -304,7 +304,7 @@ function init(D){
   let PM,Tp,stTot,extN,pairList,maxPair,maxT,rank,hrs,wdS,weS,destRows,hrNote='',refWd=null,refWe=null;
   const extDir=e=>dir==='start'?e.b:dir==='end'?e.a:e.a+e.b;
   let scaleMax=1,selN={};
-  const rad=n=>4+Math.sqrt(n/scaleMax)*9;
+  const rad=n=>3+Math.sqrt(n/scaleMax)*17;
   const mv=id=>dir==='start'?stTot[id].s:dir==='end'?stTot[id].e:stTot[id].t;
   function compute(){
     PM=per.t==='all'?D.months.slice():per.t==='year'?yearMonths(per.k):[per.k];
