@@ -82,7 +82,7 @@ header.top p{margin:0;color:var(--ink2);max-width:62ch}
 </style>
 <section class="card" aria-labelledby="map-h">
   <h2 id="map-h">Where the trips run</h2>
-  <p class="sub" id="mapSub">Dots are sized by trips: dark dots are Watertown stations and hollow dots are stations elsewhere. Lines join stations that trade trips, thicker for more. Select a station for detail. Drag and zoom the map to look around.</p>
+  <p class="sub" id="mapSub">Dots are sized by trips: dark dots are Watertown stations and hollow dots are stations elsewhere (grey if no longer in the station list). Lines join stations that trade trips, thicker for more. Select a station for detail. Drag and zoom the map to look around.</p>
   <div class="pillrow"><span class="tog2" role="group" aria-label="Which trips to show on the map"><button type="button" data-dir="all" aria-pressed="true">All</button><button type="button" data-dir="start" aria-pressed="false">Starts</button><button type="button" data-dir="end" aria-pressed="false">Ends</button></span><button type="button" class="pill" id="lineToggle" aria-pressed="true">Trip lines</button><button type="button" class="pill" id="bikeToggle" aria-pressed="true">Bike lanes and paths</button></div>
   <div class="maprow">
     <div id="c-map"></div>
@@ -194,12 +194,12 @@ table.t tr.off td:first-child{font-style:italic}
 </section>
 
 <section class="card" aria-labelledby="gr-h">
-  <h2 id="gr-h">How the network grew</h2>
+  <h2 id="gr-h">Network growth</h2>
   <p class="sub" id="grSub"></p>
-  <div class="leg"><span><i class="sw" style="background:var(--s1)"></i>Stations opened so far</span><span><i class="sw" style="background:var(--s3)"></i>Stations with trips that month</span></div>
+  <div class="leg"><span><i class="sw" style="background:var(--s1)"></i>Active stations</span></div>
   <div class="chart" id="c-growth"></div>
   <details class="tv"><summary>Table view</summary><div class="scroll" id="t-growth"></div></details>
-  <p class="sub" style="margin:10px 0 0">Opening order. A station opens when its first trip is recorded, so a quiet first week can put the real opening a little earlier.</p>
+  <p class="sub" style="margin:10px 0 0">Opening order. A station counts as active from the month of its first recorded trip until the month of its last. It drops out of the count the month after its last trip, so the real opening or removal can fall a little earlier or later.</p>
   <div class="scroll" id="t-open"></div>
 </section>
 
@@ -420,7 +420,7 @@ function init(D){
       LMAP.on('click',()=>{if(sel){sel=null;renderMap();renderPanel();refreshSel()}});
     }else LMAP.invalidateSize();
     LG.clearLayers();
-    const cS1=cssv('--s1'),cS2=cssv('--s2'),cInk=cssv('--ink'),cInk2=cssv('--ink2'),cBg=cssv('--bg'),cSurf=cssv('--surface');
+    const cS1=cssv('--s1'),cS2=cssv('--s2'),cInk=cssv('--ink'),cInk2=cssv('--ink2'),cBg=cssv('--bg'),cAx=cssv('--axis'),cSurf=cssv('--surface');
     pairList.slice().sort((a,b)=>a.n-b.n).forEach(p=>{
       const A=D.stations[p.a],B=D.stations[p.b];
       const touchSel=sel&&(p.a===sel||p.b===sel);
@@ -433,10 +433,10 @@ function init(D){
       const e0=extN[id];if(!e0)return;const any_=dir==='start'?e0.b:dir==='end'?e0.a:e0.a+e0.b;
       if(!any_)return;
       const rows=()=>{const a_=e0.a,b_=e0.b;
-        const r=[];if(sel&&id!==sel)r.push({value:fmt(selN[id]||0),label:' trips with '+D.stations[sel].name});if(s.muni)r.push({value:s.muni,label:''});if(s.docks)r.push({value:String(s.docks),label:' docks'});
+        const r=[];if(sel&&id!==sel)r.push({value:fmt(selN[id]||0),label:' trips with '+D.stations[sel].name});if(s.muni)r.push({value:s.muni,label:''});if(s.docks)r.push({value:String(s.docks),label:' docks'});if(s.closed)r.push({value:'Not in the current station list',label:''});
         if(dir!=='start')r.push({color:'var(--s1)',value:fmt(a_),label:' trips from here to Watertown'});if(dir!=='end')r.push({color:'var(--s1)',value:fmt(b_),label:' trips from Watertown to here'});return r};
       if(sel===id)L.circleMarker([s.lat,s.lng],{radius:RR(id,rad(dv(id,any_)))+5,color:cInk,weight:1.5,fill:false,interactive:false}).addTo(LG);
-      const mk=L.circleMarker([s.lat,s.lng],{radius:RR(id,rad(dv(id,any_))),color:sel===id?cInk:cInk2,weight:1.5,fillColor:cBg,fillOpacity:dimmed(id)?.5:1,opacity:(!sel||sel===id)?.95:(dimmed(id)?.3:.9)}).addTo(LG);
+      const mk=L.circleMarker([s.lat,s.lng],{radius:RR(id,rad(dv(id,any_))),color:sel===id?cInk:cInk2,weight:1.5,fillColor:s.closed?cAx:cBg,fillOpacity:dimmed(id)?.5:1,opacity:(!sel||sel===id)?.95:(dimmed(id)?.3:.9)}).addTo(LG);
       if(topIx[id])L.marker([s.lat,s.lng],{icon:L.divIcon({className:'numdot',html:String(topIx[id]),iconSize:[24,24]}),interactive:false,keyboard:false}).addTo(LG);
       mk.on('mousemove',e=>showTip(e.originalEvent.clientX,e.originalEvent.clientY,s.name,rows()));
       mk.on('mouseout',hideTip);
@@ -519,6 +519,7 @@ function init(D){
   $('#mapLegend').replaceChildren(
     el('span',{},[(()=>{const c=sv('svg',{width:14,height:14,'aria-hidden':'true'});c.append(sv('circle',{cx:7,cy:7,r:5,fill:'var(--ink)'}));return c})(),'Watertown station']),
     el('span',{},[(()=>{const c=sv('svg',{width:14,height:14,'aria-hidden':'true'});c.append(sv('circle',{cx:7,cy:7,r:4,fill:'none',stroke:'var(--ink2)','stroke-width':1.5}));return c})(),'Other station']),
+    el('span',{},[(()=>{const c=sv('svg',{width:14,height:14,'aria-hidden':'true'});c.append(sv('circle',{cx:7,cy:7,r:4,fill:'var(--axis)',stroke:'var(--ink2)','stroke-width':1.5}));return c})(),'Not in the current station list']),
     el('span',{},[el('i',{class:'sw',style:'background:var(--s2);height:4px;margin-top:0'}),'Stays in Watertown']),
     el('span',{},[el('i',{class:'sw',style:'background:var(--s1);height:4px'}),'To or from elsewhere'])
   );
@@ -735,41 +736,43 @@ function init(D){
   const wtIds=Object.entries(D.stations).filter(([,s])=>s.wt).sort((a,b)=>a[1].first<b[1].first?-1:1).map(([id])=>id);
   const allM=monthRange(first,last);
   const svcFrom=D.months[D.months.length-2];
-  const opened=allM.map(m=>wtIds.filter(id=>D.stations[id].first.slice(0,7)<=m).length);
-  const active=allM.map(m=>{if(!by[m])return null;return wtIds.filter(id=>{const v=(D.station_months[id]||{})[m];return v&&v[0]+v[1]>0}).length});
+  const lastMon=id=>D.stations[id].last.slice(0,7),svcNow=id=>lastMon(id)>=svcFrom;
+  const opened=allM.map(m=>wtIds.filter(id=>D.stations[id].first.slice(0,7)<=m&&(svcNow(id)||m<=lastMon(id))).length);
+  const closedIn=m=>{const i=allM.indexOf(m);return i<1?[]:wtIds.filter(id=>!svcNow(id)&&lastMon(id)===allM[i-1]).map(id=>D.stations[id].name)};
   const openedIn=m=>wtIds.filter(id=>D.stations[id].first.slice(0,7)===m).map(id=>D.stations[id].name);
   const fdate=d=>{const q=d.split('-');return MN[+q[1]-1]+' '+(+q[2])+', '+q[0]};
   const f0=D.stations[wtIds[0]];
-  $('#grSub').textContent=f0.name+' was the first Watertown station, with its first trip on '+fdate(f0.first)+'. '+wtIds.length+' stations have opened since, and '+inSvc+' are in service now. Dips in the second line are winter months and closed stations.';
+  $('#grSub').textContent=f0.name+' was the first Watertown station, with its first trip on '+fdate(f0.first)+'. '+wtIds.length+' stations have opened since, and '+inSvc+' are in service now. Active stations falls in the month after a station records its last trip.';
   $('#t-open').replaceChildren(table(['#','Station','First trip','Docks today','Status'],wtIds.map((id,k)=>{const s=D.stations[id];return[k+1,s.name,fdate(s.first),s.docks||'–',s.last.slice(0,7)>=svcFrom?'In service':'Last trip '+mlabel(s.last.slice(0,7))]}),wtIds.map(id=>isOut(D.stations[id]))));
   function growthTable(){
-    if(agg==='month'){$('#t-growth').replaceChildren(table(['Month','Stations opened so far','Stations with trips'],allM.map((m,i)=>[mlabel(m),opened[i],active[i]===null?'no file published':active[i]])));return}
-    const rowsY=yrs.map(y=>{const idx=allM.map((m,i)=>m.startsWith(y)?i:-1).filter(i=>i>=0);const endO=opened[idx[idx.length-1]],startO=idx[0]?opened[idx[0]-1]:0;
-      const act=wtIds.filter(id=>idx.some(i=>{const v=(D.station_months[id]||{})[allM[i]];return v&&v[0]+v[1]>0})).length;
-      return[y+yearNote(y),endO,endO-startO,act]});
-    $('#t-growth').replaceChildren(table(['Year','Stations opened so far (year end)','Opened during the year','Stations with trips in the year'],rowsY));
+    if(agg==='month'){$('#t-growth').replaceChildren(table(['Month','Active stations','Opened','Closed'],allM.map((m,i)=>[mlabel(m),opened[i],openedIn(m).join(', ')||'–',closedIn(m).join(', ')||'–'])));return}
+    const rowsY=yrs.map(y=>{const idx=allM.map((m,i)=>m.startsWith(y)?i:-1).filter(i=>i>=0);const endO=opened[idx[idx.length-1]];
+      const op=idx.reduce((t,i)=>t+openedIn(allM[i]).length,0),cl=idx.reduce((t,i)=>t+closedIn(allM[i]).length,0);
+      return[y+yearNote(y),endO,op,cl]});
+    $('#t-growth').replaceChildren(table(['Year','Active stations (year end)','Opened during the year','Closed during the year'],rowsY));
   }
   growthTable();
   function renderGrowth(){
     const c=$('#c-growth'),W=Math.max(300,c.clientWidth||700),H=240,ml=34,mr=10,mt=10,mb=30,pw=W-ml-mr,ph=H-mt-mb,n=allM.length;
     const mx=Math.max(...opened),stp=mx>12?5:2,top=Math.ceil(mx/stp)*stp;
     const x=i=>ml+pw*(i+.5)/n,y=v=>mt+ph-v/top*ph;
-    const svg=sv('svg',{viewBox:'0 0 '+W+' '+H,width:W,height:H,role:'img','aria-label':'Line chart of Watertown stations opened over time and stations with trips each month. A table view follows.'});
+    const svg=sv('svg',{viewBox:'0 0 '+W+' '+H,width:W,height:H,role:'img','aria-label':'Line chart of active Watertown stations over time. A table view follows.'});
     for(let v=0;v<=top;v+=stp){svg.append(sv('line',{class:v===0?'ax':'gl',x1:ml,x2:W-mr,y1:y(v),y2:y(v)}));svg.append(sv('text',{x:ml-6,y:y(v)+4,'text-anchor':'end'},String(v)))}
     allM.forEach((m,i)=>{if(m.endsWith('-01'))svg.append(sv('text',{x:x(i),y:H-10,'text-anchor':'middle'},janLabel(m,pw/n)))});
     let d='M'+x(0).toFixed(1)+' '+y(opened[0]).toFixed(1);
     for(let i=1;i<n;i++)d+='H'+x(i).toFixed(1)+'V'+y(opened[i]).toFixed(1);
-    let d2='',prev=false;
-    active.forEach((v,i)=>{if(v===null){prev=false;return}d2+=(prev?'L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1);prev=true});
-    svg.append(sv('path',{d:d2,fill:'none',stroke:'var(--s3)','stroke-width':2,'stroke-linejoin':'round','stroke-linecap':'round'}));
+    
+    
+    
     svg.append(sv('path',{d,fill:'none',stroke:'var(--s1)','stroke-width':2,'stroke-linejoin':'round','stroke-linecap':'round'}));
-    opened.forEach((v,i)=>{if(v>(i?opened[i-1]:0))svg.append(sv('circle',{cx:x(i),cy:y(v),r:4,fill:'var(--s1)',stroke:'var(--surface)','stroke-width':2}))});
+    opened.forEach((v,i)=>{if(v!==(i?opened[i-1]:0))svg.append(sv('circle',{cx:x(i),cy:y(v),r:4,fill:'var(--s1)',stroke:'var(--surface)','stroke-width':2}))});
     const ch=sv('line',{y1:mt,y2:mt+ph,stroke:'var(--axis)','stroke-width':1,style:'display:none'});
     svg.append(ch);
     const ov=sv('rect',{x:ml,y:mt,width:pw,height:ph,fill:'transparent',tabindex:0,'aria-label':'Month readout; use left and right arrow keys'});
     let cur=n-1;
     const show=(i,cx,cy)=>{cur=i;ch.setAttribute('x1',x(i));ch.setAttribute('x2',x(i));ch.style.display='';
-      const rows=[{color:'var(--s1)',value:String(opened[i]),label:' stations opened so far'},{color:'var(--s3)',value:active[i]===null?'–':String(active[i]),label:active[i]===null?' no file published':' with trips this month'}];
+      const rows=[{color:'var(--s1)',value:String(opened[i]),label:' active stations'}];
+      const cl=closedIn(allM[i]);if(cl.length)rows.push({value:'Closed:',label:' '+cl.join(', ')});
       const o=openedIn(allM[i]);if(o.length)rows.push({value:'Opened:',label:' '+o.join(', ')});
       showTip(cx,cy,mlabel(allM[i]),rows)};
     ov.addEventListener('pointermove',e=>{const r=ov.getBoundingClientRect();const i=Math.max(0,Math.min(n-1,Math.floor((e.clientX-r.left)/r.width*n)));show(i,e.clientX,e.clientY)});
@@ -794,7 +797,7 @@ function init(D){
     $('#period').replaceChildren(o('all','All months ('+mlabel(first)+' to '+mlabel(last)+')'),gy,gm);
     $('#period').addEventListener('change',e=>{const v=e.target.value;setPeriod(v==='all'?{t:'all',k:''}:{t:v[0]==='y'?'year':'month',k:v.slice(2)})});
   })();
-  const dirText={all:'Dots are sized by trips: dark dots are Watertown stations and hollow dots are stations elsewhere. Lines join stations that trade trips, thicker for more. Select a station for detail. Drag and zoom the map to look around.',
+  const dirText={all:'Dots are sized by trips: dark dots are Watertown stations and hollow dots are stations elsewhere (grey if no longer in the station list). Lines join stations that trade trips, thicker for more. Select a station for detail. Drag and zoom the map to look around.',
     start:'Trips that start at a Watertown station. Dots are sized by trips; lines run to where those trips end.',
     end:'Trips that end at a Watertown station. Dots are sized by trips; lines run to where those trips began.'};
   document.querySelectorAll('.tog2 button').forEach(b=>b.addEventListener('click',()=>{

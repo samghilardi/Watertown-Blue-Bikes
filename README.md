@@ -13,7 +13,7 @@ A trip counts if it starts **or** ends at a Watertown station. The page also sho
 - **Where trips go:** the other end of each trip, by municipality.
 - **Top 10 destinations and starts:** with an option to leave Watertown stations out.
 - **Station by station:** every Watertown station's starts, ends and docks. Stations no longer in service are greyed out and in italics.
-- **How the network grew:** Watertown stations opened and in use over time.
+- **Network growth:** active Watertown stations over time, dropping when a station is removed.
 
 A **Period** menu at the top limits every section to all months, a single year, or a single month. A **Group time series by** switch changes the time-based charts and tables between months and years.
 

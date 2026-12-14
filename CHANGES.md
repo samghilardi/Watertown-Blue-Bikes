@@ -16,6 +16,7 @@ Hour-of-day data is kept for Watertown stations only. Selecting a station elsewh
 ## Map
 
 - Every station can be clicked and has a tooltip, not only those in Watertown.
+- Stations that are no longer in the current station list (closed, moved or renamed) are drawn as grey dots, with a note in their tooltip. They now take the municipality of the nearest current station, so far fewer trips fall under "Other or unmatched" in **Where trips go**.
 - All stations are sized on one shared scale of trips. Selecting a station re-sizes every dot to show trips with that station.
 - The map follows the Period menu.
 - A **Trip lines** button hides or shows the lines between stations.
@@ -39,7 +40,7 @@ Hour-of-day data is kept for Watertown stations only. Selecting a station elsewh
 
 - The headline now shows total trips, and the first tile shows the share of trips that start and end in Watertown.
 - Stations no longer in service appear in grey italics in the tables.
-- A chart of Watertown station growth replaces the live station feed.
+- A **Network growth** chart of active Watertown stations replaces the live station feed. The count drops when a station is removed, for example in January 2021 when the N. Beacon St station's last trip was in December 2020.
 - Data now runs from July 2020 to November 2026.
 - Watertown St at 5th Ave is listed with 18 docks.
 - The "About the data" text has been rewritten.
